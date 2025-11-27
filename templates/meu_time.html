@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+
+{% block title %}Meu Time - PokeAgenda{% endblock %}
+
+{% block content %}
+<div class="container-main" data-poke-time-count="{{ pokemons_time|length }}">
+    <h1 class="text-center mb-4">⚔️ Gerenciamento de Pokémons</h1>
+    <p class="text-center text-muted mb-5">Organize seu time e gerencie seus Pokémons no box!</p>
+
+    <!-- Meu Time (Máximo 6) -->
+    <div class="row mb-5">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">⚔️ Meu Time ({{ pokemons_time|length }}/6)</h3>
+                </div>
+                <div class="card-body">
+                    {% if pokemons_time %}
+                        <div class="row">
+                            {% for pokemon in pokemons_time %}
+                            <div class="col-md-4 col-lg-2 mb-3">
+                                <div class="card h-100 text-center">
+                                    <div class="card-body">
+                                        <img src="{{ pokemon.imagem_url }}" alt="{{ pokemon.nome }}" 
+                                             class="img-fluid" style="max-height: 100px;">
+                                        <h6 class="mt-2">
+                                            {% if pokemon.apelido %}
+                                                <strong>{{ pokemon.apelido }}</strong>
+                                                <small class="d-block text-muted">{{ pokemon.nome }}</small>
+                                            {% else %}
+                                                {{ pokemon.nome }}
+                                            {% endif %}
+                                        </h6>
+                                        <small class="text-muted">#{{ pokemon.numero_pokedex }}</small>
+                                        <div class="mt-2">
+                                            <span class="pokemon-type type-{{ pokemon.tipo_primario }}">
+                                                {{ pokemon.tipo_primario }}
+                                            </span>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-danger mt-2 btn-remover"
+                                                data-rel-id="{{ pokemon.rel_id }}" data-local="time">
+                                            🗑️ Remover
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning text-center">
+                            <p class="mb-0">Seu time está vazio! Adicione Pokémons abaixo.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Box de Pokémons -->
+    <div class="row mb-5">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h3 class="mb-0">📦 Box ({{ pokemons_box|length }} Pokémons)</h3>
+                </div>
+                <div class="card-body">
+                    {% if pokemons_box %}
+                        <div class="row">
+                            {% for pokemon in pokemons_box %}
+                            <div class="col-md-4 col-lg-2 mb-3">
+                                <div class="card h-100 text-center">
+                                    <div class="card-body">
+                                        <img src="{{ pokemon.imagem_url }}" alt="{{ pokemon.nome }}" 
+                                             class="img-fluid" style="max-height: 100px;">
+                                        <h6 class="mt-2">
+                                            {% if pokemon.apelido %}
+                                                <strong>{{ pokemon.apelido }}</strong>
+                                                <small class="d-block text-muted">{{ pokemon.nome }}</small>
+                                            {% else %}
+                                                {{ pokemon.nome }}
+                                            {% endif %}
+                                        </h6>
+                                        <small class="text-muted">#{{ pokemon.numero_pokedex }}</small>
+                                        <div class="mt-2">
+                                            <span class="pokemon-type type-{{ pokemon.tipo_primario }}">
+                                                {{ pokemon.tipo_primario }}
+                                            </span>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-warning mt-2 btn-mover"
+                                                data-rel-id="{{ pokemon.rel_id }}"
+                                                {% if pokemons_time|length >= 6 %}disabled{% endif %}>
+                                            ⬆️ Para Time
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-danger mt-2 btn-remover"
+                                                data-rel-id="{{ pokemon.rel_id }}" data-local="box">
+                                            🗑️ Remover
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info text-center">
+                            <p class="mb-0">Seu box está vazio!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Adicionar Novo Pokémon -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0">➕ Adicionar Pokémon</h3>
+                </div>
+                <div class="card-body">
+                    <form id="formAdicionarPokemon">
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label for="pokemonSelect" class="form-label"><strong>Escolha um Pokémon:</strong></label>
+                                <select class="form-select" id="pokemonSelect" required>
+                                    <option value="">Selecione...</option>
+                                    {% for pokemon in todos_pokemons %}
+                                    <option value="{{ pokemon.id }}" 
+                                            data-imagem="{{ pokemon.imagem_url|e }}"
+                                            data-nome="{{ pokemon.nome|e }}"
+                                            data-tipo="{{ pokemon.tipo_primario|e }}">
+                                        #{{ pokemon.numero_pokedex }} - {{ pokemon.nome }} ({{ pokemon.tipo_primario }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="apelidoInput" class="form-label"><strong>Apelido (opcional):</strong></label>
+                                <input type="text" class="form-control" id="apelidoInput" 
+                                       placeholder="Ex: Sparky">
+                            </div>
+                        </div>
+                        
+                        <!-- Preview do Pokémon selecionado -->
+                        <div id="pokemonPreview" class="text-center mb-3" style="display: none;">
+                            <div class="card bg-light d-inline-block p-3">
+                                <img id="previewImagem" src="" alt="" style="max-height: 150px;">
+                                <h5 id="previewNome" class="mt-2"></h5>
+                                <span id="previewTipo" class="pokemon-type"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <small>
+                                <strong>💡 Informação:</strong> 
+                                {% if pokemons_time|length < 6 %}
+                                    O Pokémon será adicionado ao seu time.
+                                {% else %}
+                                    Seu time está cheio. O Pokémon será enviado para o box.
+                                {% endif %}
+                            </small>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            ➕ Adicionar Pokémon
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botão de Voltar -->
+    <div class="text-center mt-4">
+        <a href="/" class="btn btn-secondary btn-lg">↩️ Voltar para Início</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // variável com contagem do time (lida do atributo data para evitar erros de lint)
+    var POKE_TIME_COUNT = Number(document.querySelector('.container-main')?.dataset.pokeTimeCount) || 0;
+
+    // Preview do Pokémon selecionado
+    var pokemonSelect = document.getElementById('pokemonSelect');
+    var pokemonPreview = document.getElementById('pokemonPreview');
+    var previewImagem = document.getElementById('previewImagem');
+    var previewNome = document.getElementById('previewNome');
+    var previewTipo = document.getElementById('previewTipo');
+
+    if (pokemonSelect) {
+        pokemonSelect.addEventListener('change', function() {
+            var selectedOption = this.options[this.selectedIndex];
+            
+            if (this.value) {
+                var imagem = selectedOption.getAttribute('data-imagem') || '';
+                var nome = selectedOption.getAttribute('data-nome') || '';
+                var tipo = selectedOption.getAttribute('data-tipo') || '';
+                
+                previewImagem.src = imagem;
+                previewImagem.alt = nome;
+                previewNome.textContent = nome;
+                
+                // Sanitize tipo for class name (replace spaces)
+                var tipoClass = tipo ? 'type-' + tipo.replace(/\s+/g, '-').toLowerCase() : '';
+                previewTipo.textContent = tipo;
+                previewTipo.className = 'pokemon-type ' + tipoClass;
+                
+                pokemonPreview.style.display = 'block';
+            } else {
+                pokemonPreview.style.display = 'none';
+            }
+        });
+    }
+
+    // Adicionar Pokémon
+    var formAdicionar = document.getElementById('formAdicionarPokemon');
+    if (formAdicionar) {
+        formAdicionar.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            var pokemonId = document.getElementById('pokemonSelect').value;
+            var apelido = document.getElementById('apelidoInput').value.trim();
+            
+            if (!pokemonId) {
+                alert('❌ Por favor, selecione um Pokémon!');
+                return;
+            }
+            
+            fetch('/api/adicionar-pokemon', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    pokemon_id: pokemonId,
+                    apelido: apelido
+                })
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    var local = data.local === 'time' ? 'time' : 'box';
+                    alert('✅ Pokémon adicionado ao ' + local + ' com sucesso!');
+                    location.reload();
+                } else {
+                    alert('❌ Erro ao adicionar Pokémon!');
+                }
+            })
+            .catch(function(error) {
+                console.error('Erro:', error);
+                alert('❌ Erro ao adicionar Pokémon!');
+            });
+        });
+    }
+
+    // Listeners para remover
+    document.querySelectorAll('.btn-remover').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var relId = this.dataset.relId;
+            var local = this.dataset.local;
+            removerPokemon(relId, local);
+        });
+    });
+
+    // Listeners para mover do box para o time
+    document.querySelectorAll('.btn-mover').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var relId = this.dataset.relId;
+            moverParaTime(relId);
+        });
+    });
+});
+
+// Remover Pokémon
+function removerPokemon(relId, local) {
+    if (!confirm('❓ Tem certeza que deseja remover este Pokémon?')) {
+        return;
+    }
+    
+    fetch('/api/remover-pokemon', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            rel_id: relId
+        })
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+        if (data.success) {
+            alert('✅ Pokémon removido com sucesso!');
+            location.reload();
+        } else {
+            alert('❌ Erro ao remover Pokémon!');
+        }
+    })
+    .catch(function(error) {
+        console.error('Erro:', error);
+        alert('❌ Erro ao remover Pokémon!');
+    });
+}
+
+// Mover Pokémon do Box para o Time
+function moverParaTime(relId) {
+    // Verificar se há espaço no time
+    if (Number(POKE_TIME_COUNT) >= 6) {
+        alert('❌ Seu time já está completo! Remova um Pokémon primeiro.');
+        return;
+    }
+    
+    fetch('/api/trocar-pokemon', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            rel_id1: null,  // Não estamos trocando, apenas movendo
+            rel_id2: relId
+        })
+    })
+    .then(function(response) { return response.json(); })
+    .then(function(data) {
+        if (data.success) {
+            alert('✅ Pokémon movido para o time!');
+            location.reload();
+        } else {
+            alert('❌ Erro ao mover Pokémon!');
+        }
+    })
+    .catch(function(error) {
+        console.error('Erro:', error);
+        alert('❌ Erro ao mover Pokémon!');
+    });
+}
+</script>
+{% endblock %}

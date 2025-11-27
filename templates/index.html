@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Início - PokeAgenda{% endblock %}
+
+{% block content %}
+<div class="container-main">
+    <!-- Cabeçalho de Boas-vindas -->
+    <div class="text-center mb-5">
+        <h1 class="display-4">⚡ Bem-vindo, {{ treinador.nome }}! ⚡</h1>
+        <p class="lead text-muted">Gerencie seus Pokémons e torne-se o melhor treinador!</p>
+    </div>
+
+    <!-- Card do Perfil do Treinador -->
+    <div class="row mb-5">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-3 text-center">
+                            <img src="{{ treinador.foto }}" alt="{{ treinador.nome }}" 
+                                 class="img-fluid rounded-circle" style="max-width: 180px; border: 5px solid #ffcb05;">
+                        </div>
+                        <div class="col-md-9">
+                            <h2 class="card-title mb-3">📋 Perfil do Treinador</h2>
+                            <p><strong>👤 Nome:</strong> {{ treinador.nome }}</p>
+                            <p><strong>📧 Email:</strong> {{ treinador.email }}</p>
+                            <p><strong>📄 CPF:</strong> {{ treinador.cpf }}</p>
+                            <p><strong>🏙️ Cidade:</strong> {{ treinador.cidade }}</p>
+                            <a href="/perfil" class="btn btn-warning mt-3">✏️ Editar Perfil</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Meu Time Atual -->
+    <div class="row">
+        <div class="col-md-12">
+            <h2 class="mb-4">⚔️ Meu Time Atual</h2>
+            
+            {% if pokemons_time %}
+                <div class="row">
+                    {% for pokemon in pokemons_time %}
+                    <div class="col-md-4 col-lg-2 mb-4">
+                        <div class="card h-100 text-center">
+                            <div class="card-body">
+                                <img src="{{ pokemon.imagem_url }}" alt="{{ pokemon.nome }}" 
+                                     class="img-fluid" style="max-height: 120px;">
+                                <h5 class="mt-3">
+                                    {% if pokemon.apelido %}
+                                        {{ pokemon.apelido }}
+                                        <small class="text-muted d-block">({{ pokemon.nome }})</small>
+                                    {% else %}
+                                        {{ pokemon.nome }}
+                                    {% endif %}
+                                </h5>
+                                <p class="text-muted mb-2">#{{ pokemon.numero_pokedex }}</p>
+                                <div>
+                                    <span class="pokemon-type type-{{ pokemon.tipo_primario }}">
+                                        {{ pokemon.tipo_primario }}
+                                    </span>
+                                    {% if pokemon.tipo_secundario %}
+                                    <span class="pokemon-type type-{{ pokemon.tipo_secundario }}">
+                                        {{ pokemon.tipo_secundario }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if pokemons_time|length < 6 %}
+                <div class="alert alert-info text-center">
+                    <strong>💡 Dica:</strong> Você pode adicionar até {{ 6 - pokemons_time|length }} Pokémon(s) no seu time!
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-warning text-center">
+                    <h4>🔍 Seu time está vazio!</h4>
+                    <p>Vá para <a href="/meu-time" class="alert-link">Meu Time</a> e adicione Pokémons para começar sua jornada!</p>
+                </div>
+            {% endif %}
+            
+            <div class="text-center mt-4">
+                <a href="/meu-time" class="btn btn-primary btn-lg">📦 Gerenciar Time e Box</a>
+                <a href="/pokedex" class="btn btn-secondary btn-lg">📖 Consultar Pokédex</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estatísticas Rápidas -->
+    <div class="row mt-5">
+        <div class="col-md-4 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ pokemons_time|length }}</h3>
+                    <p class="mb-0">Pokémons no Time</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ 6 - pokemons_time|length }}</h3>
+                    <p class="mb-0">Vagas Disponíveis</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3>📦</h3>
+                    <p class="mb-0">Box Disponível</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

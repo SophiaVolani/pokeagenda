@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title>PokeDex - PokeAgenda</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>.pokemon-img{max-height:200px}</style>
+</head>
+<body class="p-4">
+{% extends "base.html" %}
+
+{% block title %}PokeDex - PokeAgenda{% endblock %}
+
+{% block content %}
+<div class="container-main py-4">
+    <h1 class="text-center mb-4">🔎 PokeDex</h1>
+
+    <div class="row justify-content-center mb-3">
+        <div class="col-md-8">
+            <div class="input-group">
+                <input id="q" class="form-control" placeholder="Nome ou número (ex: pikachu ou 25)">
+                <button id="buscar" class="btn btn-primary">Buscar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mensagem" class="row justify-content-center mb-3">
+        <div class="col-md-8"></div>
+    </div>
+
+    <div id="resultado" class="row justify-content-center" style="display:none">
+        <div class="col-md-8">
+            <div class="card p-3">
+                <div class="text-center">
+                    <img id="img" class="img-fluid pokemon-img mb-3" src="" alt="" style="max-height:220px;">
+                </div>
+                <h3 id="nome" class="text-center"></h3>
+                <div class="d-flex justify-content-between">
+                    <div><strong>#</strong><span id="numero"></span></div>
+                    <div><strong>Tipos:</strong> <span id="tipos"></span></div>
+                </div>
+                <p class="mt-2"><strong>Altura:</strong> <span id="altura"></span> m — <strong>Peso:</strong> <span id="peso"></span> kg</p>
+                <p><strong>Habilidades:</strong> <span id="habilidades"></span></p>
+                <p><strong>Evoluções:</strong> <span id="evolucoes"></span></p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function(){
+    const btn = document.getElementById('buscar');
+    const input = document.getElementById('q');
+    const mensagemWrap = document.querySelector('#mensagem .col-md-8');
+    const resultado = document.getElementById('resultado');
+
+    function showMsg(txt, cls='info') {
+        mensagemWrap.innerHTML = `<div class="alert alert-${cls}">${txt}</div>`;
+    }
+
+    function clearMsg(){
+        mensagemWrap.innerHTML = '';
+    }
+
+    function mostrarPokemon(obj){
+        resultado.style.display = 'block';
+        document.getElementById('img').src = obj.imagem || '';
+        document.getElementById('img').alt = obj.nome || '';
+        document.getElementById('nome').textContent = obj.nome || '—';
+        document.getElementById('numero').textContent = obj.numero || '—';
+        document.getElementById('tipos').textContent = (obj.tipos || []).join(', ');
+        document.getElementById('altura').textContent = (obj.altura !== undefined) ? obj.altura : '—';
+        document.getElementById('peso').textContent = (obj.peso !== undefined) ? obj.peso : '—';
+        document.getElementById('habilidades').textContent = (obj.habilidades || []).join(', ');
+        document.getElementById('evolucoes').textContent = (obj.evolucoes || []).join(' → ') || '—';
+    }
+
+    // fetch com timeout utilitário
+    function fetchWithTimeout(url, opts = {}, timeout = 8000) {
+        const controller = new AbortController();
+        const id = setTimeout(() => controller.abort(), timeout);
+        opts.signal = controller.signal;
+        return fetch(url, opts).finally(() => clearTimeout(id));
+    }
+
+    async function fetchFromPokeApiDirect(q) {
+        const url = `https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(q)}`;
+        const resp = await fetchWithTimeout(url, {}, 10000);
+        if (!resp.ok) {
+            const err = new Error('Não encontrado');
+            err.status = resp.status;
+            throw err;
+        }
+        const data = await resp.json();
+
+        // tentar buscar evoluções sem bloquear a resposta principal
+        let evolucoes = [];
+        try {
+            const speciesUrl = data.species && data.species.url;
+            if (speciesUrl) {
+                const sp = await fetchWithTimeout(speciesUrl, {}, 8000);
+                if (sp.ok) {
+                    const spd = await sp.json();
+                    const evoUrl = spd.evolution_chain && spd.evolution_chain.url;
+                    if (evoUrl) {
+                        const ce = await fetchWithTimeout(evoUrl, {}, 8000);
+                        if (ce.ok) {
+                            const ced = await ce.json();
+                            let cur = ced.chain;
+                            while (cur) {
+                                if (cur.species && cur.species.name) {
+                                    const s = cur.species.name;
+                                    evolucoes.push(s.charAt(0).toUpperCase() + s.slice(1));
+                                }
+                                cur = (cur.evolves_to && cur.evolves_to[0]) ? cur.evolves_to[0] : null;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch(e){
+            // ignorar falha na cadeia de evolução
+        }
+
+        return {
+            nome: (data.name || '').charAt(0).toUpperCase() + (data.name || '').slice(1),
+            numero: data.id,
+            tipos: (data.types || []).map(t=>t.type.name),
+            imagem: data.sprites?.other?.['official-artwork']?.front_default || data.sprites?.front_default || '',
+            altura: (data.height || 0)/10,
+            peso: (data.weight || 0)/10,
+            habilidades: (data.abilities || []).map(h=>h.ability.name),
+            evolucoes: evolucoes
+        };
+    }
+
+    async function buscar() {
+        const q = input.value.trim();
+        resultado.style.display = 'none';
+        clearMsg();
+        if (!q) { showMsg('Digite um nome ou número para buscar.', 'warning'); return; }
+
+        showMsg('Buscando...', 'info');
+
+        // 1) tenta rota local (/api/buscar-pokemon)
+        try {
+            const localResp = await fetchWithTimeout(`/api/buscar-pokemon?q=${encodeURIComponent(q)}`, {}, 7000);
+            if (localResp.ok) {
+                const data = await localResp.json();
+                mostrarPokemon(data);
+                clearMsg();
+                return;
+            }
+            if (localResp.status === 503) {
+                showMsg('Servidor com problema na PokéAPI — buscando direto do navegador...', 'warning');
+            } else if (localResp.status === 404) {
+                showMsg('Pokémon não encontrado pelo servidor.', 'danger');
+                return;
+            } else {
+                showMsg('Resposta inesperada do servidor — tentando buscar diretamente na PokéAPI...', 'warning');
+            }
+        } catch (err) {
+            showMsg('Erro de comunicação com o servidor; buscando direto na PokéAPI...', 'warning');
+        }
+
+        // 2) fallback: busca direta na PokéAPI do navegador
+        try {
+            const data = await fetchFromPokeApiDirect(q);
+            mostrarPokemon(data);
+            clearMsg();
+            return;
+        } catch (err) {
+            if (err && err.status === 404) showMsg('Pokémon não encontrado na PokéAPI.', 'danger');
+            else showMsg('Erro ao buscar na PokéAPI diretamente: ' + (err.message||err), 'danger');
+        }
+    }
+
+    btn.addEventListener('click', buscar);
+    input.addEventListener('keydown', function(e){ if(e.key === 'Enter') buscar(); });
+})();
+</script>
+{% endblock %}
+</body>
+</html>

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Perfil - PokeAgenda{% endblock %}
+
+{% block content %}
+<div class="container-main">
+    <h1 class="text-center mb-5">👤 Meu Perfil</h1>
+
+    <div class="row">
+        <!-- Visualização do Perfil -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">📋 Dados Atuais</h4>
+                </div>
+                <div class="card-body text-center">
+                    <img src="{{ treinador.foto }}" alt="{{ treinador.nome }}" 
+                         class="img-fluid rounded-circle mb-4" 
+                         style="max-width: 200px; border: 5px solid #ffcb05;">
+                    
+                    <h3 class="mb-3">{{ treinador.nome }}</h3>
+                    
+                    <div class="text-start">
+                        <p><strong>📧 Email:</strong> {{ treinador.email }}</p>
+                        <p><strong>📄 CPF:</strong> {{ treinador.cpf }}</p>
+                        <p><strong>🏙️ Cidade:</strong> {{ treinador.cidade }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulário de Edição -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h4 class="mb-0">✏️ Editar Informações</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="/editar-perfil" id="formEditarPerfil">
+                        <div class="mb-3">
+                            <label for="nome" class="form-label"><strong>Nome Completo:</strong></label>
+                            <input type="text" class="form-control" id="nome" name="nome" 
+                                   value="{{ treinador.nome }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label"><strong>Email:</strong></label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ treinador.email }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="cidade" class="form-label"><strong>Cidade:</strong></label>
+                            <input type="text" class="form-control" id="cidade" name="cidade" 
+                                   value="{{ treinador.cidade }}" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="foto" class="form-label"><strong>URL da Foto:</strong></label>
+                            <input type="url" class="form-control" id="foto" name="foto" 
+                                   value="{{ treinador.foto }}" 
+                                   placeholder="https://exemplo.com/foto.jpg">
+                            <small class="text-muted">Cole uma URL de imagem válida</small>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <small><strong>ℹ️ Nota:</strong> O CPF não pode ser alterado por questões de segurança.</small>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">💾 Salvar Alterações</button>
+                            <a href="/" class="btn btn-secondary">↩️ Voltar</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dicas de Segurança -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5 class="card-title">🔒 Dicas de Segurança</h5>
+                    <ul class="mb-0">
+                        <li>Mantenha suas informações sempre atualizadas</li>
+                        <li>Use um email válido para recuperação de conta</li>
+                        <li>Escolha uma foto que represente você como treinador</li>
+                        <li>Não compartilhe seus dados pessoais com outros treinadores</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Validação do formulário
+    document.getElementById('formEditarPerfil').addEventListener('submit', function(e) {
+        const nome = document.getElementById('nome').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const cidade = document.getElementById('cidade').value.trim();
+        
+        if (!nome || !email || !cidade) {
+            e.preventDefault();
+            alert('❌ Por favor, preencha todos os campos obrigatórios!');
+            return false;
+        }
+        
+        // Validação simples de email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            e.preventDefault();
+            alert('❌ Por favor, insira um email válido!');
+            return false;
+        }
+        
+        return true;
+    });
+
+    // Preview da foto ao alterar URL
+    document.getElementById('foto').addEventListener('blur', function() {
+        const url = this.value;
+        if (url) {
+            const img = new Image();
+            img.onload = function() {
+                console.log('✅ URL da imagem válida!');
+            };
+            img.onerror = function() {
+                alert('⚠️ A URL da imagem parece estar inválida. Verifique o link!');
+            };
+            img.src = url;
+        }
+    });
+</script>
+{% endblock %}
